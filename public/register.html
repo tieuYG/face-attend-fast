@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Đăng ký | Face Attend Fast</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        font-family: "Segoe UI", sans-serif;
+      }
+
+      body {
+        margin: 0;
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: radial-gradient(circle at top, #1e3c72, #0a1633);
+        color: white;
+      }
+
+      .card {
+        width: 460px;
+        padding: 40px;
+        background: linear-gradient(145deg, #0f2a52, #091b36);
+        border-radius: 22px;
+        border: 1px solid rgba(0, 255, 255, 0.4);
+        box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6),
+          0 0 40px rgba(0, 255, 255, 0.25);
+        animation: float 5s ease-in-out infinite;
+      }
+
+      @keyframes float {
+        0% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(-8px);
+        }
+        100% {
+          transform: translateY(0);
+        }
+      }
+
+      h2 {
+        text-align: center;
+        margin-bottom: 20px;
+        color: #00ffff;
+        text-shadow: 0 0 15px #00ffff;
+      }
+
+      select,
+      input,
+      textarea {
+        width: 100%;
+        margin: 8px 0;
+        padding: 12px;
+        border-radius: 12px;
+        border: none;
+        background: #1c355f;
+        color: white;
+        outline: none;
+        font-size: 14px;
+      }
+
+      textarea {
+        resize: none;
+        min-height: 70px;
+      }
+
+      button {
+        margin-top: 15px;
+        width: 100%;
+        padding: 14px;
+        border-radius: 14px;
+        border: none;
+        cursor: pointer;
+        background: linear-gradient(135deg, #00ffff, #3a7bd5);
+        font-weight: bold;
+        color: #002244;
+        box-shadow: 0 12px 25px rgba(0, 255, 255, 0.6);
+        transition: 0.25s;
+      }
+
+      button:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 18px 40px rgba(0, 255, 255, 0.9);
+      }
+
+      button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      .msg {
+        margin-top: 10px;
+        min-height: 18px;
+        font-size: 14px;
+        text-align: center;
+      }
+
+      .msg.error {
+        color: #ff8080;
+      }
+      .msg.success {
+        color: #7cffc6;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="card">
+      <h2>📝 ĐĂNG KÝ</h2>
+
+      <select id="role">
+        <option value="student">Học sinh</option>
+        <option value="teacher">Giáo viên</option>
+      </select>
+
+      <select id="type">
+        <option value="exist">Có trong danh sách</option>
+        <option value="new">Đăng ký mới / chuyển trường</option>
+      </select>
+
+      <div id="form"></div>
+
+      <button id="btn" onclick="register()">Đăng ký</button>
+      <div class="msg" id="msg"></div>
+    </div>
+
+    <script>
+      const role = document.getElementById("role");
+      const type = document.getElementById("type");
+      const form = document.getElementById("form");
+      const msg = document.getElementById("msg");
+      const btn = document.getElementById("btn");
+
+      role.addEventListener("change", loadForm);
+      type.addEventListener("change", loadForm);
+
+      function showMsg(text, t = "error") {
+        msg.textContent = text;
+        msg.className = "msg " + t;
+      }
+
+      async function loadForm() {
+        form.innerHTML = "";
+        showMsg("");
+
+        if (type.value === "exist") {
+          try {
+            const res = await fetch("/register/options");
+            const data = await res.json();
+
+            const list =
+              role.value === "student" ? data.students : data.teachers;
+
+            if (!list || !list.length) {
+              showMsg("⚠️ Không có dữ liệu trong danh sách");
+              return;
+            }
+
+            let html = `<select id="username">`;
+            list.forEach((u) => {
+              html += `<option value="${u.id || u.username}">
+                ${u.name} - ${u.class || u.subject || ""}
+              </option>`;
+            });
+            html += `</select>`;
+
+            if (role.value === "teacher") {
+              html += `<input id="password" type="password" placeholder="Mật khẩu">`;
+            }
+
+            form.innerHTML = html;
+          } catch {
+            showMsg("❌ Không tải được danh sách");
+          }
+        } else {
+          if (role.value === "student") {
+            form.innerHTML = `
+              <input id="id" placeholder="MSSV">
+              <input id="name" placeholder="Họ tên">
+              <input id="class" placeholder="Lớp">
+              <textarea id="reason" placeholder="Lý do chuyển trường"></textarea>
+            `;
+          } else {
+            form.innerHTML = `
+              <input id="username" placeholder="Tài khoản">
+              <input id="password" type="password" placeholder="Mật khẩu">
+              <input id="name" placeholder="Họ tên">
+              <input id="subject" placeholder="Môn dạy">
+              <input id="class" placeholder="Lớp">
+              <textarea id="reason" placeholder="Hợp đồng / chuyển công tác"></textarea>
+            `;
+          }
+        }
+      }
+
+      async function register() {
+        showMsg("");
+        const inputs = form.querySelectorAll("input,textarea,select");
+        let data = { role: role.value, type: type.value };
+        let ok = true;
+
+        inputs.forEach((i) => {
+          if (!i.value.trim()) ok = false;
+          data[i.id] = i.value.trim();
+        });
+
+        if (!ok) {
+          showMsg("⚠️ Vui lòng nhập đầy đủ thông tin");
+          return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = "Đang gửi...";
+
+        try {
+          const res = await fetch("/register", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data),
+          });
+
+          const result = await res.json();
+
+          if (!res.ok || !result.success) {
+            showMsg(result.message || "❌ Đăng ký thất bại");
+            btn.disabled = false;
+            btn.textContent = "Đăng ký";
+            return;
+          }
+
+          showMsg(
+            type.value === "new"
+              ? "✅ Đã gửi yêu cầu – chờ duyệt"
+              : "✅ Đăng ký thành công",
+            "success"
+          );
+
+          setTimeout(() => {
+            location.href = "login.html";
+          }, 1200);
+        } catch {
+          showMsg("❌ Không kết nối được server");
+          btn.disabled = false;
+          btn.textContent = "Đăng ký";
+        }
+      }
+
+      loadForm();
+    </script>
+  </body>
+</html>

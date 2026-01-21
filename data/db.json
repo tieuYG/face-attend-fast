@@ -1,0 +1,38 @@
+{
+  "students": [],
+  "teachers": [],
+  "admins": [
+    {
+      "username": "admin",
+      "password": "$2b$10$hash_here",
+      "adminLevel": 2
+    }
+  ],
+  "requests": [],
+  "attendance": [
+    {
+      "id": 1766389222600,
+      "MHS": "12A3_01",
+      "name": "Nguyễn Thị Ái",
+      "class": "12A3",
+      "subject": "Văn",
+      "percent": "0",
+      "status": "present",
+      "datetime": "2025-12-22T07:40:22.600Z",
+      "image": "/uploads/logs/9d009da31f248a2944bd7403c9375a6f"
+    },
+    {
+      "id": 1766376518060,
+      "MHS": "12A3_01",
+      "subject": "",
+      "percent": "0",
+      "bestMatch": "",
+      "status": "present",
+      "datetime": "2025-12-22T04:08:38.060Z",
+      "image": "/uploads/logs/0cb907c793924e122c4f35b665508650",
+      "cancelled": false
+    }
+  ],
+  "fraudLogs": [],
+  "activity": []
+}

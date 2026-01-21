@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Upload ảnh mẫu khuôn mặt</title>
+    <style>
+      body {
+        margin: 0;
+        background: linear-gradient(180deg, #0a1633, #08142b);
+        color: #fff;
+        font-family: "Segoe UI", sans-serif;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+      }
+      .box {
+        background: #102e59;
+        padding: 30px;
+        border-radius: 18px;
+        width: 340px;
+        text-align: center;
+        box-shadow: 0 15px 30px rgba(0, 0, 0, 0.4);
+      }
+      h3 {
+        color: #00ffff;
+        margin-top: 0;
+      }
+      input,
+      button {
+        width: 100%;
+        margin-top: 12px;
+        padding: 12px;
+        border-radius: 12px;
+        border: none;
+        font-size: 14px;
+      }
+      button {
+        background: #00ffff;
+        font-weight: bold;
+        cursor: pointer;
+        color: #003344;
+      }
+      img {
+        margin-top: 15px;
+        max-width: 100%;
+        border-radius: 12px;
+        border: 2px solid #00ffff;
+        display: none;
+      }
+      .msg {
+        margin-top: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="box">
+      <h3>📸 Upload ảnh mẫu khuôn mặt</h3>
+
+      <input id="mhs" placeholder="Nhập MHS / MSSV" />
+      <input id="file" type="file" accept="image/*" />
+      <button onclick="upload()">Upload</button>
+
+      <div id="msg" class="msg"></div>
+      <img id="preview" />
+    </div>
+
+    <script>
+      async function upload() {
+        const MHS = document.getElementById("mhs").value.trim();
+        const file = document.getElementById("file").files[0];
+        if (!MHS || !file) {
+          alert("Nhập MHS và chọn ảnh!");
+          return;
+        }
+
+        const fd = new FormData();
+        fd.append("MHS", MHS);
+        fd.append("face", file);
+
+        const res = await fetch("/upload-face", {
+          method: "POST",
+          body: fd,
+        });
+        const r = await res.json();
+
+        const msg = document.getElementById("msg");
+        msg.innerText = r.success ? "✅ Upload thành công!" : "❌ " + r.message;
+        msg.style.color = r.success ? "#7cffc6" : "#ff8080";
+
+        if (r.success) {
+          const img = document.getElementById("preview");
+          img.src = r.path + "?t=" + Date.now();
+          img.style.display = "block";
+        }
+      }
+    </script>
+  </body>
+</html>

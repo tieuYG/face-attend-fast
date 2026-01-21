@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Teacher | Face Attend Fast PKB</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+
+    <style>
+      * {
+        box-sizing: border-box;
+        font-family: Segoe UI;
+      }
+      body {
+        margin: 0;
+        display: flex;
+        min-height: 100vh;
+        background: #0b0f1a;
+        color: #fff;
+      }
+      .sidebar {
+        width: 240px;
+        background: #11162a;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+      }
+      .sidebar h2 {
+        color: #ff69b4;
+        text-align: center;
+      }
+      .sidebar a {
+        color: #ccc;
+        text-decoration: none;
+        padding: 12px;
+        border-radius: 8px;
+        margin-bottom: 6px;
+        cursor: pointer;
+      }
+      .sidebar a.active,
+      .sidebar a:hover {
+        background: #ff69b4;
+        color: #2a0033;
+      }
+      .main {
+        flex: 1;
+        padding: 20px;
+        overflow: auto;
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        min-height: 48px;
+      }
+      .topbar .name {
+        font-weight: 700;
+        color: #ff69b4;
+        max-width: 40%;
+        text-align: right;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .card {
+        background: #151c33;
+        padding: 20px;
+        border-radius: 16px;
+        margin-top: 20px;
+      }
+      .hidden {
+        display: none;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: 10px;
+      }
+      input,
+      select,
+      button {
+        padding: 10px;
+        border: none;
+        border-radius: 10px;
+        margin: 4px 0;
+        font-weight: 700;
+      }
+      button {
+        background: linear-gradient(135deg, #ff69b4, #ffb6c1);
+        color: #2a0033;
+        cursor: pointer;
+      }
+      button.stop {
+        background: linear-gradient(135deg, #ff5555, #ff9999);
+        color: #330000;
+      }
+      .export {
+        background: linear-gradient(135deg, #00ffaa, #55ffdd);
+        color: #003322;
+      }
+      .filter {
+        background: #1c2547;
+        color: #ff69b4;
+      }
+      select {
+        background: #1c2547;
+        color: #ff69b4;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 10px;
+      }
+      th,
+      td {
+        border-bottom: 1px solid #333;
+        padding: 8px;
+      }
+      .present {
+        color: #00ff99;
+        font-weight: bold;
+      }
+      .absent {
+        color: #ff5555;
+        font-weight: bold;
+      }
+      .imgs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 10px;
+      }
+      .img {
+        width: 56px;
+        height: 56px;
+        object-fit: cover;
+        border-radius: 8px;
+        border: 2px solid #ff69b4;
+        cursor: pointer;
+      }
+      #popup {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.8);
+        display: none;
+        align-items: center;
+        justify-content: center;
+      }
+      #popup img {
+        max-width: 80%;
+        max-height: 80%;
+        border: 4px solid #ff69b4;
+        border-radius: 12px;
+      }
+      @media (max-width: 768px) {
+        body {
+          flex-direction: column;
+        }
+
+        .sidebar {
+          width: 100%;
+          flex-direction: row;
+          overflow-x: auto;
+        }
+
+        .sidebar h2 {
+          display: none;
+        }
+
+        .sidebar a {
+          flex: 1;
+          text-align: center;
+          white-space: nowrap;
+          margin: 0 4px;
+        }
+
+        .main {
+          padding: 10px;
+        }
+
+        .grid {
+          grid-template-columns: 1fr;
+        }
+
+        select,
+        input,
+        button {
+          width: 100%;
+          font-size: 16px; /* tránh zoom trên iOS */
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="sidebar">
+      <h2>🧑‍🏫 TEACHER</h2>
+      <a data-tab="session" class="active">📸 Điểm danh</a>
+      <a data-tab="stats">📊 Thống kê</a>
+      <a data-tab="history">📜 Lịch sử</a>
+      <a onclick="logout()">🚪 Đăng xuất</a>
+    </div>
+
+    <div class="main">
+      <div class="topbar">
+        <h1 id="title">📸 Điểm danh</h1>
+        <div class="name" id="teacherName">---</div>
+      </div>
+
+      <div id="session" class="card">
+        <div class="grid">
+          <select id="classSel"></select>
+          <input id="subjectInp" placeholder="Nhập tên môn học" />
+          <button id="btnSession">▶ Bật phiên</button>
+          <button class="export" onclick="exportExcel()">⬇ Excel</button>
+          <input type="file" id="excelInp" />
+          <button onclick="importExcel()">⬆ Import Excel</button>
+        </div>
+
+        <div class="grid">
+          <button class="filter" onclick="setFilter('all')">Tất cả</button>
+          <button class="filter" onclick="setFilter('present')">Có mặt</button>
+          <button class="filter" onclick="setFilter('absent')">Vắng</button>
+        </div>
+
+        <p>
+          Trạng thái:
+          <b id="sessState" class="absent">OFF</b>
+          ⏱ <span id="sessTimer">00:00</span>
+        </p>
+
+        <table id="attTable"></table>
+        <div id="imgBox" class="imgs"></div>
+      </div>
+
+      <div id="stats" class="card hidden">
+        <h3>📊 Biểu đồ thống kê</h3>
+        <canvas id="chart" height="120"></canvas>
+      </div>
+
+      <div id="history" class="card hidden">
+        <h3>📜 Lịch sử phiên</h3>
+        <table id="hisTable"></table>
+      </div>
+    </div>
+
+    <div id="popup" onclick="this.style.display='none'">
+      <img id="popupImg" />
+    </div>
+
+    <script>
+      const API = location.origin;
+      const token = localStorage.getItem("token");
+      if (!token) location.href = "login.html";
+
+      const socket = io(API, { auth: { token } });
+
+      let filter = "all",
+        chart;
+      let sessionOn = false,
+        timer,
+        startTime = 0;
+
+      async function api(url, opt = {}) {
+        try {
+          const r = await fetch(API + url, {
+            ...opt,
+            headers: {
+              Authorization: "Bearer " + token,
+              ...(opt.headers || {}),
+            },
+          });
+          return await r.json();
+        } catch {
+          return null;
+        }
+      }
+
+      (async () => {
+        const me = await api("/me");
+
+        let displayName = me?.name || me?.username || "Teacher";
+
+        // Nếu name chỉ là số (vd: 123456) thì bỏ, dùng username
+        if (/^\d+$/.test(displayName)) {
+          displayName = me?.username || "Teacher";
+        }
+
+        teacherName.innerText = displayName;
+      })();
+
+      ["10", "11", "12"].forEach((k) => {
+        for (let i = 1; i <= 6; i++)
+          classSel.innerHTML += `<option>${k}A${i}</option>`;
+      });
+
+      (async () => {
+        const s = await api("/api/session/active");
+        if (s) {
+          classSel.value = s.class;
+          subjectInp.value = s.subject;
+          applyUI(true);
+          startTimer(s.startTime);
+          loadAttendance();
+        }
+      })();
+
+      function startTimer(t0) {
+        startTime = t0 || Date.now();
+        clearInterval(timer);
+        timer = setInterval(() => {
+          const d = Math.floor((Date.now() - startTime) / 1000);
+          sessTimer.innerText =
+            String(Math.floor(d / 60)).padStart(2, "0") +
+            ":" +
+            String(d % 60).padStart(2, "0");
+        }, 1000);
+      }
+
+      function applyUI(on) {
+        sessionOn = on;
+        sessState.innerText = on ? "ON" : "OFF";
+        sessState.className = on ? "present" : "absent";
+        btnSession.innerText = on ? "⏹ Tắt phiên" : "▶ Bật phiên";
+        btnSession.classList.toggle("stop", on);
+      }
+
+      // ✅ START / STOP SESSION
+      btnSession.onclick = async () => {
+        if (!sessionOn) {
+          const r = await api("/teacher/session/start", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              class: classSel.value,
+              subject: subjectInp.value,
+            }),
+          });
+
+          if (!r || !r.success) {
+            return alert(r?.message || "Không bật được!");
+          }
+
+          applyUI(true);
+          startTimer(r.session.startTime);
+          loadAttendance();
+        } else {
+          await api("/teacher/session/stop", { method: "POST" });
+
+          // ✅ dừng timer & reset
+          clearInterval(timer);
+          sessTimer.innerText = "00:00";
+
+          applyUI(false);
+
+          // nếu đang ở lịch sử thì load lại
+          if (!history.classList.contains("hidden")) loadHistory();
+        }
+      };
+
+      socket.on("attendance:update", (d) => {
+        loadAttendance(); // luôn reload cho chắc
+
+        if (d?.image) {
+          const img = document.createElement("img");
+          img.src = API + d.image;
+          img.className = "img";
+          img.onclick = () => {
+            popupImg.src = img.src;
+            popup.style.display = "flex";
+          };
+          imgBox.prepend(img);
+        }
+      });
+
+      let attendanceCache = [];
+
+      async function loadAttendance() {
+        const d = await api("/teacher/attendance/table");
+        if (!Array.isArray(d)) return;
+
+        attendanceCache = d;
+
+        let rows = d;
+        if (filter === "present") rows = d.filter((s) => s.status === "Có mặt");
+        if (filter === "absent") rows = d.filter((s) => s.status !== "Có mặt");
+
+        attTable.innerHTML =
+          "<tr><th>Mã</th><th>Tên</th><th>TT</th><th>Thủ công</th></tr>" +
+          rows
+            .map(
+              (s) => `
+      <tr>
+        <td>${s.username}</td>
+        <td>${s.name}</td>
+        <td class="${s.status === "Có mặt" ? "present" : "absent"}">
+          ${s.status}
+        </td>
+        <td>
+          <button onclick="markManual('${s.username}','Có mặt')">✅</button>
+          <button onclick="markManual('${s.username}','Vắng')">❌</button>
+        </td>
+      </tr>`
+            )
+            .join("");
+
+        const p = d.filter((s) => s.status === "Có mặt").length;
+        const a = d.length - p;
+        drawChart(p, a);
+      }
+
+      function drawChart(p, a) {
+        if (chart) chart.destroy();
+        const ctx = document.getElementById("chart");
+        chart = new Chart(ctx, {
+          type: "pie",
+          data: {
+            labels: ["Có mặt", "Vắng"],
+            datasets: [{ data: [p, a] }],
+          },
+        });
+      }
+
+      function setFilter(f) {
+        filter = f;
+        loadAttendance();
+      }
+
+      async function loadHistory() {
+        const d = await api("/teacher/session/history");
+
+        hisTable.innerHTML =
+          "<tr><th>Lớp</th><th>Môn</th><th>Thời gian</th><th>Excel</th></tr>" +
+          (d || [])
+            .map(
+              (s) => `
+        <tr>
+          <td>${s.class}</td>
+          <td>${s.subject}</td>
+          <td>${new Date(s.time).toLocaleString()}</td>
+          <td>
+            <button onclick="exportSessionExcel(${s.id})">⬇ Excel</button>
+          </td>
+        </tr>`
+            )
+            .join("");
+      }
+
+      function exportExcel() {
+        window.open(API + `/teacher/export/excel?token=${token}`);
+      }
+
+      async function importExcel() {
+        const f = excelInp.files[0];
+        if (!f) return alert("Chọn file Excel!");
+        const fd = new FormData();
+        fd.append("file", f);
+        const r = await fetch(API + "/teacher/import/excel", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + token },
+          body: fd,
+        });
+        if (r.ok) alert("Import thành công!");
+      }
+
+      function logout() {
+        localStorage.clear();
+        location.href = "login.html";
+      }
+
+      document.querySelectorAll(".sidebar a[data-tab]").forEach((a) => {
+        a.onclick = () => {
+          document
+            .querySelectorAll(".sidebar a")
+            .forEach((x) => x.classList.remove("active"));
+          a.classList.add("active");
+          document
+            .querySelectorAll(".card")
+            .forEach((c) => c.classList.add("hidden"));
+          document.getElementById(a.dataset.tab).classList.remove("hidden");
+          title.innerText = a.textContent;
+          if (a.dataset.tab === "history") loadHistory();
+          if (a.dataset.tab === "stats") loadAttendance();
+        };
+      });
+      async function markManual(username, status) {
+        const r = await api("/teacher/attendance/manual", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, status }),
+        });
+        if (!r || !r.success) alert("Không cập nhật được!");
+        loadAttendance();
+      }
+      function exportSessionExcel(id) {
+        window.open(API + `/teacher/export/session/${id}?token=${token}`);
+      }
+    </script>
+  </body>
+</html>

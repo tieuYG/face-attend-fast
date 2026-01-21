@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Đăng nhập | Face Attend Fast PKB</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        font-family: "Segoe UI", sans-serif;
+      }
+      body {
+        margin: 0;
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: radial-gradient(circle at top, #1e3c72, #0a1633);
+        color: #fff;
+      }
+      .card {
+        width: 420px;
+        padding: 40px;
+        background: linear-gradient(145deg, #0f2a52, #091b36);
+        border-radius: 22px;
+        border: 1px solid rgba(0, 255, 255, 0.4);
+        box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6),
+          0 0 40px rgba(0, 255, 255, 0.25);
+        text-align: center;
+      }
+      h1 {
+        margin-bottom: 25px;
+        color: #00ffff;
+        text-shadow: 0 0 15px #00ffff;
+      }
+      select,
+      input {
+        width: 100%;
+        margin: 10px 0;
+        padding: 14px;
+        border: none;
+        border-radius: 14px;
+        background: #1c355f;
+        color: white;
+        font-size: 15px;
+        outline: none;
+      }
+      input::placeholder {
+        color: #aac;
+      }
+      .pw-box {
+        position: relative;
+      }
+      .pw-box span {
+        position: absolute;
+        right: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        cursor: pointer;
+        font-size: 18px;
+      }
+      button {
+        margin-top: 18px;
+        width: 100%;
+        padding: 15px;
+        font-size: 16px;
+        font-weight: bold;
+        border: none;
+        border-radius: 16px;
+        cursor: pointer;
+        background: linear-gradient(135deg, #00ffff, #3a7bd5);
+        color: #002244;
+        box-shadow: 0 12px 25px rgba(0, 255, 255, 0.6);
+      }
+      .links {
+        margin-top: 14px;
+        display: flex;
+        justify-content: space-between;
+        font-size: 14px;
+      }
+      .links a {
+        color: #7cdcff;
+        cursor: pointer;
+        text-decoration: none;
+      }
+      .links a:hover {
+        text-decoration: underline;
+      }
+      .msg {
+        margin-top: 12px;
+        min-height: 18px;
+        font-size: 14px;
+      }
+      .msg.error {
+        color: #ff8080;
+      }
+      .msg.success {
+        color: #7cffc6;
+      }
+
+      /* popup */
+      .popup {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.7);
+        display: none;
+        justify-content: center;
+        align-items: center;
+      }
+      .popup .box {
+        background: #0f2a52;
+        padding: 25px;
+        border-radius: 16px;
+        width: 360px;
+        text-align: center;
+        box-shadow: 0 0 30px rgba(0, 255, 255, 0.4);
+      }
+      .popup h3 {
+        margin-bottom: 10px;
+        color: #00ffff;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="card">
+      <h1>🔐 ĐĂNG NHẬP</h1>
+
+      <select id="role">
+        <option value="student">Học sinh</option>
+        <option value="teacher">Giáo viên</option>
+        <option value="admin">Quản trị</option>
+      </select>
+
+      <input id="username" placeholder="Mã học sinh" />
+
+      <div class="pw-box">
+        <input id="password" type="password" placeholder="Mật khẩu" />
+        <span id="togglePw">👁</span>
+      </div>
+
+      <button id="loginBtn">Đăng nhập</button>
+
+      <div class="links">
+        <a onclick="openForgot()">Quên mật khẩu?</a>
+        <a onclick="openRegister()">Đăng ký</a>
+      </div>
+
+      <div class="msg" id="msg"></div>
+    </div>
+
+    <!-- Popup Đăng ký -->
+    <div class="popup" id="regPopup">
+      <div class="box">
+        <h3>📝 Đăng ký tài khoản</h3>
+
+        <select id="regRole" onchange="toggleRegRole()">
+          <option value="student">Học sinh</option>
+          <option value="teacher">Giáo viên</option>
+        </select>
+
+        <input id="regUser" placeholder="Tài khoản" />
+        <input id="regName" placeholder="Họ tên" />
+        <input id="regClass" placeholder="Lớp (nếu là HS)" />
+
+        <select id="regReason">
+          <!-- JS fill -->
+        </select>
+
+        <input id="regPass" type="password" placeholder="Mật khẩu" />
+        <button onclick="sendRegister()">Gửi yêu cầu</button>
+        <button onclick="closePopups()">Đóng</button>
+      </div>
+    </div>
+
+    <!-- Popup Quên mật khẩu -->
+    <div class="popup" id="forgotPopup">
+      <div class="box">
+        <h3>🔁 Quên mật khẩu</h3>
+        <input id="forUser" placeholder="Tài khoản" />
+        <input id="forPass" type="password" placeholder="Mật khẩu mới" />
+        <button onclick="sendForgot()">Gửi yêu cầu</button>
+        <button onclick="closePopups()">Đóng</button>
+      </div>
+    </div>
+
+    <script>
+      const role = document.getElementById("role");
+      const username = document.getElementById("username");
+      const password = document.getElementById("password");
+      const togglePw = document.getElementById("togglePw");
+      const msg = document.getElementById("msg");
+      const btn = document.getElementById("loginBtn");
+
+      role.addEventListener("change", toggleRole);
+      btn.addEventListener("click", login);
+
+      togglePw.addEventListener("click", () => {
+        password.type = password.type === "password" ? "text" : "password";
+        togglePw.textContent = password.type === "password" ? "👁" : "🙈";
+      });
+
+      function toggleRole() {
+        if (role.value === "student") username.placeholder = "Mã học sinh";
+        else if (role.value === "teacher")
+          username.placeholder = "Tài khoản giáo viên";
+        else username.placeholder = "Tài khoản admin";
+        password.value = "";
+        showMsg("");
+      }
+
+      function showMsg(text, type = "error") {
+        msg.textContent = text;
+        msg.className = "msg " + type;
+      }
+
+      async function login() {
+        if (!username.value.trim()) return showMsg("Vui lòng nhập tài khoản");
+        if (!password.value.trim()) return showMsg("Vui lòng nhập mật khẩu");
+
+        btn.disabled = true;
+        btn.textContent = "Đang đăng nhập...";
+
+        try {
+          const res = await fetch("/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              role: role.value,
+              username: username.value.trim(),
+              password: password.value.trim(),
+            }),
+          });
+
+          const data = await res.json();
+
+          if (!res.ok || !data.success) {
+            showMsg("Sai tài khoản hoặc mật khẩu");
+            btn.disabled = false;
+            btn.textContent = "Đăng nhập";
+            return;
+          }
+
+          showMsg("Đăng nhập thành công!", "success");
+
+          localStorage.setItem("token", data.token || "");
+          localStorage.setItem("role", role.value);
+          localStorage.setItem("username", username.value.trim());
+
+          setTimeout(() => {
+            if (role.value === "admin") location.href = "admin.html";
+            else if (role.value === "teacher") location.href = "teacher.html";
+            else location.href = "student.html";
+          }, 500);
+        } catch (err) {
+          console.error(err);
+          showMsg("Không kết nối được server");
+          btn.disabled = false;
+          btn.textContent = "Đăng nhập";
+        }
+      }
+
+      /* Popup logic */
+      function openRegister() {
+        document.getElementById("regPopup").style.display = "flex";
+        toggleRegRole();
+      }
+      function openForgot() {
+        document.getElementById("forgotPopup").style.display = "flex";
+      }
+      function closePopups() {
+        document.getElementById("regPopup").style.display = "none";
+        document.getElementById("forgotPopup").style.display = "none";
+      }
+
+      function toggleRegRole() {
+        const r = document.getElementById("regRole").value;
+        const reason = document.getElementById("regReason");
+        const cls = document.getElementById("regClass");
+        reason.innerHTML = "";
+
+        if (r === "student") {
+          cls.style.display = "block";
+          reason.innerHTML = `<option value="transfer">Chuyển trường</option>`;
+        } else {
+          cls.style.display = "none";
+          reason.innerHTML = `
+            <option value="contract">Hợp đồng</option>
+            <option value="transfer">Chuyển trường dạy</option>`;
+        }
+      }
+
+      async function sendRegister() {
+        const body = {
+          role: document.getElementById("regRole").value,
+          username: regUser.value,
+          name: regName.value,
+          className: regClass.value,
+          reason: regReason.value,
+          password: regPass.value,
+        };
+
+        const res = await fetch("/api/register-request", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+
+        const d = await res.json();
+        if (d.success) {
+          alert("Đã gửi yêu cầu đăng ký, chờ admin duyệt ❤️");
+          closePopups();
+        } else {
+          alert("Gửi yêu cầu thất bại!");
+        }
+      }
+
+      async function sendForgot() {
+        const body = {
+          role: role.value,
+          username: document.getElementById("forUser").value.trim(),
+          newPassword: document.getElementById("forPass").value.trim(),
+        };
+
+        if (!body.username || !body.newPassword) {
+          alert("Vui lòng nhập đủ tài khoản và mật khẩu mới!");
+          return;
+        }
+
+        try {
+          const res = await fetch("/forgot", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          });
+
+          const d = await res.json();
+
+          if (res.ok && d.success) {
+            alert("✅ Đã gửi yêu cầu / đổi mật khẩu thành công!");
+            closePopups();
+          } else {
+            alert(d.message || "❌ Gửi yêu cầu thất bại!");
+          }
+        } catch (err) {
+          console.error(err);
+          alert("❌ Không kết nối được server!");
+        }
+      }
+
+      toggleRole();
+    </script>
+  </body>
+</html>

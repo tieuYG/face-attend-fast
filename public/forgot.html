@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Quên mật khẩu</title>
+
+    <style>
+      body {
+        margin: 0;
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: radial-gradient(circle, #1e3c72, #0a1633);
+        font-family: "Segoe UI", sans-serif;
+      }
+      .box {
+        padding: 40px;
+        width: 380px;
+        background: #0f2a52;
+        color: white;
+        border-radius: 20px;
+        box-shadow: 0 0 40px rgba(0, 255, 255, 0.4);
+        text-align: center;
+      }
+      input,
+      button {
+        width: 100%;
+        padding: 14px;
+        margin: 10px 0;
+        border: none;
+        border-radius: 14px;
+        font-size: 15px;
+      }
+      input {
+        outline: none;
+      }
+      button {
+        background: #00ffff;
+        font-weight: bold;
+        cursor: pointer;
+      }
+      button:hover {
+        opacity: 0.9;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="box">
+      <h2>🔑 Quên mật khẩu</h2>
+      <input id="account" placeholder="Email hoặc tài khoản" />
+      <button onclick="sendRequest()">Gửi yêu cầu</button>
+    </div>
+
+    <script>
+      function sendRequest() {
+        const val = document.getElementById("account").value.trim();
+        if (!val) {
+          alert("Vui lòng nhập email hoặc tài khoản!");
+          return;
+        }
+        alert("Đã gửi yêu cầu khôi phục cho: " + val + " (demo)");
+      }
+    </script>
+  </body>
+</html>

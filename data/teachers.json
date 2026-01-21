@@ -1,0 +1,20 @@
+[
+  {
+    "id": "GV01",
+    "username": "GV01",
+    "password": "123456",
+    "HoTen": "Trần Văn Bình",
+    "email": "binh.tran@gmail.com",
+    "subjects": ["Toán"],
+    "classes": ["10A1", "12A3"]
+  },
+  {
+    "id": "GV02",
+    "username": "GV02",
+    "password": "123456",
+    "HoTen": "Nguyễn Thị Hoài Ân",
+    "email": "hoaiann050@gmail.com",
+    "subjects": ["Văn"],
+    "classes": ["12A3"]
+  }
+]

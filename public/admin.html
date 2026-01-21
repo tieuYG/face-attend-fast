@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Admin | Face Attend Fast PKB</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+
+    <style>
+      :root {
+        --bg: #0b0f1a;
+        --panel: #151c33;
+        --side: #11162a;
+        --text: #fff;
+        --accent: #00ffff;
+        --accent2: #3a7bd5;
+      }
+      body.light {
+        --bg: #f3f5fb;
+        --panel: #fff;
+        --side: #e6e9f5;
+        --text: #111;
+        --accent: #3a7bd5;
+        --accent2: #00c6ff;
+      }
+      * {
+        box-sizing: border-box;
+        font-family: Segoe UI;
+      }
+      body {
+        margin: 0;
+        display: flex;
+        height: 100vh;
+        background: var(--bg);
+        color: var(--text);
+      }
+      .sidebar {
+        width: 240px;
+        background: var(--side);
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+      }
+      .sidebar h2 {
+        color: var(--accent);
+        text-align: center;
+      }
+      .sidebar a {
+        color: var(--text);
+        opacity: 0.8;
+        text-decoration: none;
+        padding: 12px;
+        border-radius: 8px;
+        margin-bottom: 6px;
+        cursor: pointer;
+      }
+      .sidebar a.active,
+      .sidebar a:hover {
+        background: var(--accent);
+        color: #002244;
+        opacity: 1;
+      }
+      .main {
+        flex: 1;
+        padding: 15px;
+        overflow: auto;
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .card {
+        background: var(--panel);
+        padding: 15px;
+        border-radius: 16px;
+        margin-top: 15px;
+      }
+      .hidden {
+        display: none !important;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 10px;
+        font-size: 14px;
+      }
+      th,
+      td {
+        border-bottom: 1px solid #444;
+        padding: 8px;
+        text-align: left;
+      }
+      input,
+      select,
+      button {
+        padding: 10px;
+        border: none;
+        border-radius: 10px;
+        margin: 6px 0;
+        width: 100%;
+      }
+      button {
+        background: linear-gradient(135deg, var(--accent), var(--accent2));
+        font-weight: bold;
+        cursor: pointer;
+        color: #002244;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: 10px;
+      }
+      .search {
+        margin-bottom: 10px;
+      }
+      .avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        object-fit: cover;
+      }
+      .toast {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        background: var(--accent);
+        color: #002244;
+        padding: 12px 20px;
+        border-radius: 12px;
+        display: none;
+        z-index: 100;
+      }
+      .stat {
+        background: linear-gradient(135deg, var(--accent), var(--accent2));
+        color: #002244;
+        padding: 15px;
+        border-radius: 14px;
+        text-align: center;
+        font-weight: bold;
+      }
+      .stat span {
+        display: block;
+        font-size: 22px;
+        margin-top: 6px;
+      }
+
+      @media (max-width: 768px) {
+        .sidebar {
+          width: 60px;
+          padding: 10px;
+        }
+        .sidebar h2 {
+          display: none;
+        }
+        .sidebar a {
+          font-size: 18px;
+          text-align: center;
+          padding: 10px;
+        }
+        .sidebar a span {
+          display: none;
+        }
+        #btnUploadFace {
+          pointer-events: auto;
+          z-index: 10;
+        }
+      }
+      td[contenteditable]:focus {
+        outline: 2px solid var(--accent);
+        background: rgba(0, 255, 255, 0.1);
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="sidebar">
+      <h2>🔐 ADMIN</h2>
+      <a data-tab="dash" class="active">📊 <span>Dashboard</span></a>
+      <a data-tab="users">🧑‍🏫 <span>Users</span></a>
+      <a data-tab="requests">📨 <span>Đăng ký</span></a>
+      <a data-tab="forgot">🔑 <span>Quên MK</span></a>
+      <a data-tab="faces">📷 <span>Faces</span></a>
+      <a data-tab="logs">📜 <span>Logs</span></a>
+      <a onclick="toggleTheme()">🌓 <span>Theme</span></a>
+      <a onclick="logout()">🚪 <span>Thoát</span></a>
+    </div>
+
+    <div class="main">
+      <div class="topbar">
+        <h2 id="title">📊 Dashboard</h2>
+        <div id="adminName">---</div>
+      </div>
+
+      <!-- DASH -->
+      <div id="dash" class="card">
+        <button onclick="reloadExcel()">🔄 Reload Excel Users</button>
+        <button onclick="exportUsers()">⬇ Export Users</button>
+        <button onclick="exportAttendance()">⬇ Export Attendance</button>
+        <div id="statsRow" class="row"></div>
+        <canvas id="dashChart" height="120"></canvas>
+      </div>
+
+      <!-- USERS -->
+      <div id="users" class="card hidden">
+        <div class="row">
+          <button onclick="setRole('student')">👨‍🎓 Học sinh</button>
+          <button onclick="setRole('teacher')">👩‍🏫 Giáo viên</button>
+          <button onclick="setRole('admin')">🔐 Admin</button>
+        </div>
+
+        <!-- bộ lọc riêng cho học sinh -->
+        <div id="studentFilters" class="row hidden" style="margin-top: 10px">
+          <select id="gradeSel" onchange="setGrade()">
+            <option value="">-- Khối --</option>
+            <option value="10">Khối 10</option>
+            <option value="11">Khối 11</option>
+            <option value="12">Khối 12</option>
+          </select>
+
+          <select id="classSel" onchange="setClass()">
+            <option value="">-- Lớp --</option>
+          </select>
+        </div>
+
+        <input
+          id="searchUser"
+          class="search"
+          placeholder="🔍 Tìm username hoặc tên..."
+          oninput="filterSearch()"
+        />
+
+        <table id="userTable" style="margin-top: 10px"></table>
+      </div>
+
+      <!-- REGISTER REQUESTS -->
+      <div id="requests" class="card hidden">
+        <h3>📨 Yêu cầu đăng ký mới</h3>
+        <table id="reqTable"></table>
+
+        <hr style="margin: 20px 0; opacity: 0.3" />
+
+        <h3>➕ Tạo tài khoản thủ công</h3>
+        <form id="createUserForm">
+          <div class="row">
+            <input id="cu_username" placeholder="Username / Email" required />
+            <input id="cu_name" placeholder="Họ tên" required />
+            <input
+              id="cu_password"
+              type="password"
+              placeholder="Mật khẩu"
+              required
+            />
+            <select id="cu_role" required>
+              <option value="">-- Vai trò --</option>
+              <option value="student">👨‍🎓 Học sinh</option>
+              <option value="teacher">👩‍🏫 Giáo viên</option>
+              <option value="admin">🛡️ Admin phụ</option>
+            </select>
+            <input
+              id="cu_class"
+              placeholder="Lớp (chỉ cho học sinh, VD: 12A3)"
+              class="hidden"
+            />
+          </div>
+          <button type="submit">➕ Tạo tài khoản</button>
+        </form>
+      </div>
+
+      <!-- FORGOT -->
+      <div id="forgot" class="card hidden">
+        <h3>🔑 Yêu cầu quên mật khẩu</h3>
+        <table id="forgotTable"></table>
+      </div>
+
+      <!-- FACES -->
+      <div id="faces" class="card hidden">
+        <h3>📷 Ảnh khuôn mặt học sinh</h3>
+
+        <!-- 👇 thêm ô mã học sinh -->
+        <input
+          type="text"
+          id="studentCode"
+          placeholder="Nhập mã học sinh (VD: 12A3_01)"
+        />
+
+        <input type="file" id="faceFile" accept="image/*" />
+        <button type="button" id="btnUploadFace" onclick="uploadFace()">
+          ⬆ Upload
+        </button>
+
+        <table id="faceTable"></table>
+      </div>
+
+      <!-- LOGS -->
+      <div id="logs" class="card hidden">
+        <h3>📜 Logs hệ thống</h3>
+        <button onclick="loadLogs()">🔄 Refresh</button>
+        <table id="logTable"></table>
+      </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+      const API = location.origin;
+      const token = localStorage.getItem("token");
+      const socket = io(API, { auth: { token } });
+      socket.on("connect_error", () => {
+        toast("⚠️ Mất kết nối realtime");
+      });
+      const adminName = document.getElementById("adminName");
+      const gradeSel = document.getElementById("gradeSel");
+      const classSel = document.getElementById("classSel");
+      const userTable = document.getElementById("userTable");
+      const searchUser = document.getElementById("searchUser");
+      const statsRow = document.getElementById("statsRow");
+      const faceTable = document.getElementById("faceTable");
+      const faceFile = document.getElementById("faceFile");
+      const studentCode = document.getElementById("studentCode");
+      const logTable = document.getElementById("logTable");
+      const reqTable = document.getElementById("reqTable");
+      const forgotTable = document.getElementById("forgotTable");
+      const studentFilters = document.getElementById("studentFilters");
+
+      socket.on("session:open", (s) => {
+        console.log("📢 Phiên mở:", s);
+        toast("🟢 GV đã mở phiên điểm danh");
+        loadDash();
+        loadLogs();
+      });
+
+      socket.on("session:close", () => {
+        console.log("📢 Phiên đóng");
+        toast("🔴 GV đã đóng phiên điểm danh");
+        loadDash();
+        loadLogs();
+      });
+
+      socket.on("attendance:toggle", (d) => {
+        console.log("📢 Toggle điểm danh:", d);
+        toast(d.allow ? "🔓 Mở điểm danh" : "🔒 Khoá điểm danh");
+        loadLogs();
+      });
+
+      if (!token) location.href = "login.html";
+
+      const headers = {
+        Authorization: "Bearer " + token,
+        "Content-Type": "application/json",
+      };
+      const api = async (url, opt = {}) => {
+        const res = await fetch(API + url, { ...opt, headers });
+        if (res.status === 401) {
+          toast("⚠️ Hết phiên đăng nhập");
+          logout();
+          throw new Error("Unauthorized");
+        }
+        if (!res.ok) throw new Error("API error " + res.status);
+        return res.json();
+      };
+
+      let cacheUsers = [],
+        chart = null;
+
+      const esc = (s = "") =>
+        s.replace(
+          /[&<>"']/g,
+          (m) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            }[m])
+        );
+
+      function toast(msg) {
+        const t = document.getElementById("toast");
+        t.innerText = msg;
+        t.style.display = "block";
+        setTimeout(() => (t.style.display = "none"), 3000);
+      }
+
+      /* Theme */
+      function toggleTheme() {
+        document.body.classList.toggle("light");
+        localStorage.setItem(
+          "theme",
+          document.body.classList.contains("light") ? "light" : "dark"
+        );
+      }
+      if (localStorage.getItem("theme") === "light")
+        document.body.classList.add("light");
+      let me = null;
+
+      /* Load admin */
+      (async () => {
+        try {
+          me = await api("/me");
+          if (me.role !== "admin") {
+            alert("Bạn không có quyền admin!");
+            logout();
+            return;
+          }
+          adminName.innerText = me?.name || me?.username || "Admin";
+        } catch {
+          logout();
+        }
+      })();
+
+      /* Tabs */
+      document.querySelectorAll(".sidebar a[data-tab]").forEach((a) => {
+        a.onclick = () => {
+          document
+            .querySelectorAll(".sidebar a")
+            .forEach((x) => x.classList.remove("active"));
+          a.classList.add("active");
+          show(a.dataset.tab, a.textContent);
+        };
+      });
+      function show(id, title) {
+        document
+          .querySelectorAll(".card")
+          .forEach((c) => c.classList.add("hidden"));
+        document.getElementById(id).classList.remove("hidden");
+        document.getElementById("title").innerText = title;
+        if (id === "dash") loadDash();
+        if (id === "users") loadUsers();
+        if (id === "requests") loadRequests();
+        if (id === "forgot") loadForgot();
+        if (id === "faces") loadFaces();
+        if (id === "logs") loadLogs();
+      }
+
+      /* DASH */
+      async function loadDash() {
+        try {
+          const res = await api("/admin/excel/users");
+          const d = res.data || res;
+          const s = d.students.length,
+            t = d.teachers.length,
+            a = d.admins.length;
+
+          statsRow.innerHTML = `
+            <div class="stat">👨‍🎓 HS<span>${s}</span></div>
+            <div class="stat">👩‍🏫 GV<span>${t}</span></div>
+            <div class="stat">🔐 Admin<span>${a}</span></div>
+            <div class="stat">👥 Tổng<span>${s + t + a}</span></div>`;
+
+          const ctx = document.getElementById("dashChart");
+          if (chart) {
+            chart.destroy();
+            chart = null;
+          }
+          chart = new Chart(ctx, {
+            type: "doughnut",
+            data: {
+              labels: ["HS", "GV", "Admin"],
+              datasets: [
+                {
+                  data: [s, t, a],
+                  backgroundColor: ["#00ffff", "#3a7bd5", "#7f7fd5"],
+                },
+              ],
+            },
+          });
+        } catch (e) {
+          toast("❌ Lỗi load dashboard");
+          console.error(e);
+        }
+      }
+
+      /* USERS */
+      let curRole = "";
+      let curGrade = "";
+      let curClass = "";
+
+      function filterSearch() {
+        const q = searchUser.value.toLowerCase();
+        if (!q) return renderFiltered();
+        let d = cacheUsers;
+
+        if (curRole) d = d.filter((u) => u.role === curRole);
+        if (curGrade)
+          d = d.filter((u) => (u.className || "").startsWith(curGrade));
+        if (curClass) d = d.filter((u) => (u.className || "") === curClass);
+
+        d = d.filter(
+          (u) =>
+            u.username.toLowerCase().includes(q) ||
+            u.name.toLowerCase().includes(q)
+        );
+
+        renderUsers(d);
+      }
+
+      async function loadUsers() {
+        try {
+          const res = await api("/admin/excel/users");
+          const d = res.data || res;
+
+          cacheUsers = [
+            ...(d.students || []).map((u) => ({
+              role: "student",
+              username: u.username,
+              name: u.name,
+              className: u.className,
+              locked: u.locked,
+              face: u.face,
+            })),
+            ...(d.teachers || []).map((u) => ({
+              role: "teacher",
+              username: u.Username || u.username || "",
+              name: u.Name || u.name || "",
+              className: "",
+              locked: false,
+            })),
+            ...(d.admins || []).map((u) => ({
+              role: "admin",
+              username: u.Username || u.username || "",
+              name: u.Name || u.name || "",
+              className: "",
+              locked: false,
+            })),
+          ];
+          // 🔐 PHÂN QUYỀN: GV chỉ xem lớp mình dạy
+          if (me && me.role === "teacher") {
+            cacheUsers = cacheUsers.filter(
+              (u) => u.role === "student" && u.className === me.className
+            );
+          }
+
+          if (!curRole) setRole("student");
+          else renderFiltered();
+        } catch (e) {
+          toast("❌ Lỗi load users");
+          console.error(e);
+        }
+      }
+
+      function setRole(role) {
+        curRole = role;
+        curGrade = "";
+        curClass = "";
+
+        if (gradeSel) gradeSel.value = "";
+        if (classSel)
+          classSel.innerHTML = `<option value="">-- Lớp --</option>`;
+
+        if (role === "student") {
+          studentFilters.classList.remove("hidden");
+        } else {
+          studentFilters.classList.add("hidden");
+        }
+
+        renderFiltered();
+      }
+
+      function setGrade() {
+        curGrade = gradeSel.value;
+        curClass = "";
+
+        classSel.innerHTML = `<option value="">-- Lớp --</option>`;
+
+        if (curGrade) {
+          for (let i = 1; i <= 6; i++) {
+            const c = `${curGrade}A${i}`;
+            classSel.innerHTML += `<option value="${c}">${c}</option>`;
+          }
+        }
+
+        renderFiltered();
+      }
+
+      function setClass() {
+        curClass = classSel.value;
+        renderFiltered();
+      }
+
+      function renderFiltered() {
+        let d = cacheUsers;
+
+        if (curRole === "admin") {
+          d = d.filter((u) => u.role === "admin");
+        } else if (curRole === "teacher") {
+          d = d.filter((u) => u.role === "teacher");
+        } else if (curRole === "student") {
+          d = d.filter((u) => u.role === "student");
+
+          if (curGrade) {
+            d = d.filter((u) => (u.className || "").startsWith(curGrade));
+          }
+
+          if (curClass) {
+            d = d.filter((u) => (u.className || "") === curClass);
+          }
+        }
+
+        renderUsers(d);
+      }
+
+      function renderUsers(d) {
+        userTable.innerHTML =
+          `<tr>
+            <th>Ảnh</th>
+            <th>User</th>
+            <th>Tên</th>
+            <th>Lớp</th>
+            <th>Role</th>
+            <th>Khoá</th>
+            <th>Lưu</th>
+          </tr>` +
+          d
+            .map(
+              (u) => `
+<tr onclick="${
+                u.role === "student"
+                  ? `openStudentByUsername('${u.username}')`
+                  : ""
+              }"
+style="cursor:${u.role === "student" ? "pointer" : "default"}">
+
+              <td>
+${
+  u.role === "student" && u.face
+    ? `
+<img src="${u.face}"
+     class="avatar"
+     onclick="event.stopPropagation(); showImg('${u.face}')">
+`
+    : "—"
+}
+              </td>
+              <td>${esc(u.username)}</td>
+              <td contenteditable="true" data-field="name">${esc(
+                u.name || ""
+              )}</td>
+              <td contenteditable="true" data-field="className">${esc(
+                u.className || ""
+              )}</td>
+              <td>${u.role}</td>
+              <td>
+  <button onclick="event.stopPropagation(); toggleLock('${u.username}')">
+    ${u.locked ? "🔒 Khoá" : "🔓 Mở"}
+  </button>
+</td>
+              <td>
+                <button onclick="event.stopPropagation(); saveRow(this, '${
+                  u.username
+                }')">
+  💾
+</button>
+              </td>
+            </tr>`
+            )
+            .join("");
+      }
+      function openStudentByUsername(username) {
+        const u = cacheUsers.find((x) => x.username === username);
+        if (u) openStudent(u);
+      }
+
+      /*function filterUsers() {
+                          const q = searchUser.value.toLowerCase();
+                          renderUsers(
+                            cacheUsers.filter(
+                              (u) =>
+                                u.username.toLowerCase().includes(q) ||
+                                u.name.toLowerCase().includes(q)
+                            )
+                          );
+                        }*/
+      async function toggleLock(username) {
+        await api("/admin/user/lock", {
+          method: "POST",
+          body: JSON.stringify({ username }),
+        });
+        toast("Đã đổi trạng thái");
+        loadUsers();
+      }
+      async function resetPass(username) {
+        const r = await api("/admin/reset-password", {
+          method: "POST",
+          body: JSON.stringify({ username }),
+        });
+        toast("Pass mới: " + r.newPassword);
+      }
+      async function delUser(username) {
+        if (!confirm("Xoá " + username + "?")) return;
+        await api("/admin/delete-user", {
+          method: "POST",
+          body: JSON.stringify({ username }),
+        });
+        toast("Đã xoá");
+        loadUsers();
+      }
+      async function saveRow(btn, username) {
+        const tr = btn.closest("tr");
+        const name = tr.querySelector('[data-field="name"]').innerText.trim();
+        const className = tr
+          .querySelector('[data-field="className"]')
+          .innerText.trim();
+
+        try {
+          await api("/admin/update-user", {
+            method: "POST",
+            body: JSON.stringify({ username, name, className }),
+          });
+          toast("💾 Đã lưu");
+          loadUsers();
+        } catch (e) {
+          toast("❌ Lưu thất bại");
+          console.error(e);
+        }
+      }
+
+      /* REGISTER REQUESTS */
+      async function loadRequests() {
+        try {
+          const d = await api("/admin/register-requests");
+          reqTable.innerHTML =
+            "<tr><th>User</th><th>Tên</th><th>Role</th><th>Duyệt</th></tr>" +
+            d
+              .map(
+                (r) => `
+              <tr>
+                <td>${esc(r.username)}</td>
+                <td>${esc(r.name)}</td>
+                <td>${esc(r.role)}</td>
+                <td>
+                  <button onclick="approve('${r.username}')">✔</button>
+                  <button onclick="reject('${r.username}')">❌</button>
+                </td>
+              </tr>`
+              )
+              .join("");
+        } catch (e) {
+          toast("❌ Lỗi load requests");
+          console.error(e);
+        }
+      }
+      async function approve(username) {
+        await api("/admin/approve", {
+          method: "POST",
+          body: JSON.stringify({ username }),
+        });
+        toast("Đã duyệt");
+        loadRequests();
+        loadUsers();
+      }
+      async function reject(username) {
+        await api("/admin/reject", {
+          method: "POST",
+          body: JSON.stringify({ username }),
+        });
+        toast("Đã từ chối");
+        loadRequests();
+      }
+
+      /* FORGOT */
+      async function loadForgot() {
+        try {
+          const d = await api("/admin/forgot-requests");
+          forgotTable.innerHTML =
+            "<tr><th>User</th><th>Duyệt reset</th></tr>" +
+            d
+              .map(
+                (r) => `
+                <tr>
+                  <td>${esc(r.username)}</td>
+                  <td><button onclick="approveForgot('${
+                    r.username
+                  }')">Reset</button></td>
+                </tr>`
+              )
+              .join("");
+        } catch (e) {
+          toast("❌ Lỗi load forgot");
+          console.error(e);
+        }
+      }
+      async function approveForgot(username) {
+        try {
+          const r = await api("/admin/forgot-approve", {
+            method: "POST",
+            body: JSON.stringify({ username }),
+          });
+
+          const pass =
+            r.newPassword || r.password || r.new_pass || r?.data?.password;
+
+          if (pass) {
+            toast("🔑 Pass mới: " + pass);
+          } else {
+            toast("⚠️ Reset thành công nhưng không nhận được mật khẩu!");
+            console.warn("Forgot response:", r);
+          }
+
+          loadForgot();
+        } catch (e) {
+          toast("❌ Lỗi reset mật khẩu");
+          console.error(e);
+        }
+      }
+      /* FACES */
+      async function uploadFace() {
+        try {
+          console.log("Đã bấm Upload");
+          const f = document.getElementById("faceFile").files[0];
+          const code = document.getElementById("studentCode").value.trim();
+
+          if (!code) return toast("Nhập mã học sinh!");
+          if (!f) return toast("Chọn ảnh!");
+
+          if (!f.type.startsWith("image/"))
+            return toast("❌ Chỉ chọn file ảnh!");
+          if (f.size > 2 * 1024 * 1024) return toast("❌ Ảnh tối đa 2MB!");
+
+          const fd = new FormData();
+          fd.append("file", f);
+          fd.append("code", code);
+
+          const res = await fetch(API + "/admin/upload-face", {
+            method: "POST",
+            headers: { Authorization: "Bearer " + token },
+            body: fd,
+          });
+
+          const data = await res.json();
+          if (data.success) {
+            toast("Đã upload: " + code + ".jpg");
+            faceFile.value = "";
+            studentCode.value = "";
+            loadFaces();
+          } else {
+            toast(data.message || "Upload lỗi!");
+          }
+        } catch (e) {
+          toast("❌ Upload lỗi!");
+          console.error(e);
+        }
+      }
+
+      /* LOAD FACES */
+      async function loadFaces() {
+        try {
+          const d = await api("/admin/faces/students");
+          faceTable.innerHTML =
+            "<tr><th>Mã</th><th>Ảnh</th></tr>" +
+            (d || [])
+              .map(
+                (f) => `
+      <tr>
+        <td>${esc(f.code)}</td>
+        <td>
+          <img src="${f.face}" class="avatar"
+               onclick="showImg('${f.face}')">
+        </td>
+      </tr>`
+              )
+              .join("");
+        } catch (e) {
+          toast("❌ Lỗi load faces");
+          console.error(e);
+        }
+      }
+
+      /* LOGS */
+      async function loadLogs() {
+        const d = await api("/admin/logs");
+        logTable.innerHTML =
+          "<tr><th>Time</th><th>User</th><th>Action</th><th>Ảnh</th></tr>" +
+          d
+            .map(
+              (l) => `
+                        <tr>
+      <td>${esc(l.time)}</td>
+      <td>${esc(l.user)}</td>
+      <td>${esc(l.action)}</td>
+                        <td>${
+                          l.face
+                            ? `<img src="${encodeURI(l.face)}" class="avatar"
+ onclick="showImg('${encodeURI(l.face)}')">`
+                            : ""
+                        }</td>
+                        </tr>`
+            )
+            .join("");
+      }
+
+      /* LOGOUT */
+      function logout() {
+        localStorage.clear();
+        location.href = "login.html";
+      }
+
+      /* ===== CREATE USER MANUAL ===== */
+      const roleSel = document.getElementById("cu_role");
+      const classInp = document.getElementById("cu_class");
+
+      roleSel?.addEventListener("change", () => {
+        if (roleSel.value === "student") {
+          classInp.classList.remove("hidden");
+        } else {
+          classInp.classList.add("hidden");
+          classInp.value = "";
+        }
+      });
+
+      document
+        .getElementById("createUserForm")
+        ?.addEventListener("submit", async (e) => {
+          e.preventDefault();
+
+          const data = {
+            username: cu_username.value.trim(),
+            name: cu_name.value.trim(),
+            password: cu_password.value,
+            role: cu_role.value,
+            className: cu_class.value.trim(),
+          };
+
+          if (!data.username || !data.name || !data.password || !data.role) {
+            return toast("Nhập đầy đủ thông tin!");
+          }
+          if (data.password.length < 6)
+            return toast("❌ Mật khẩu phải ≥ 6 ký tự");
+
+          if (data.role === "student" && !data.className)
+            return toast("❌ Học sinh cần nhập lớp");
+
+          const res = await api("/admin/create-user", {
+            method: "POST",
+            body: JSON.stringify(data),
+          });
+
+          if (res.success) {
+            toast("✅ Tạo tài khoản thành công!");
+            e.target.reset();
+            loadUsers();
+          } else {
+            toast(res.message || "❌ Tạo thất bại!");
+          }
+        });
+
+      loadDash();
+      async function reloadExcel() {
+        if (!confirm("Reload lại dữ liệu từ Excel?")) return;
+        try {
+          const r = await api("/admin/reload-excel", { method: "POST" });
+          toast("✅ Reload thành công! Tổng: " + r.total);
+          loadDash();
+          loadUsers();
+        } catch (e) {
+          toast("❌ Reload thất bại");
+          console.error(e);
+        }
+      }
+      function exportUsers() {
+        window.open(API + "/admin/export-users", "_blank");
+      }
+
+      function exportAttendance() {
+        window.open(API + "/admin/export-attendance", "_blank");
+      }
+      function showImg(src) {
+        if (!src) return;
+        imgPreview.src = src;
+        imgModal.classList.remove("hidden");
+      }
+      function closeImg() {
+        imgModal.classList.add("hidden");
+      }
+      async function openStudent(u) {
+        if (!u) return;
+
+        smName.innerText = u.name || "";
+        smUser.innerText = u.username || "";
+        smClass.innerText = u.className || "";
+        smFace.src = u.face || "";
+
+        try {
+          const logs = await api(
+            "/admin/student/history/" + encodeURIComponent(u.username)
+          );
+
+          smLogs.innerHTML =
+            "<tr><th>Thời gian</th><th>Trạng thái</th></tr>" +
+            logs
+              .map(
+                (l) => `
+        <tr>
+          <td>${l.time || l.createdAt || ""}</td>
+          <td>${l.status || l.action || "Có mặt"}</td>
+        </tr>
+      `
+              )
+              .join("");
+        } catch (e) {
+          smLogs.innerHTML =
+            "<tr><td colspan='2'>❌ Không tải được lịch sử</td></tr>";
+        }
+
+        studentModal.classList.remove("hidden");
+      }
+
+      function closeStudent() {
+        studentModal.classList.add("hidden");
+      }
+      // ===== MODAL ELEMENTS =====
+      const studentModal = document.getElementById("studentModal");
+      const smName = document.getElementById("smName");
+      const smUser = document.getElementById("smUser");
+      const smClass = document.getElementById("smClass");
+      const smFace = document.getElementById("smFace");
+      const smLogs = document.getElementById("smLogs");
+      const imgModal = document.getElementById("imgModal");
+      const imgPreview = document.getElementById("imgPreview");
+      // ===== ESC để đóng modal =====
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          imgModal?.classList.add("hidden");
+          studentModal?.classList.add("hidden");
+        }
+      });
+    </script>
+    <div
+      id="imgModal"
+      class="hidden"
+      onclick="closeImg()"
+      style="
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.8);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 999;
+      "
+    >
+      <img
+        id="imgPreview"
+        onclick="event.stopPropagation()"
+        style="max-width: 90%; max-height: 90%; border-radius: 12px"
+      />
+    </div>
+    <div
+      id="studentModal"
+      class="hidden"
+      style="
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.6);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+      "
+    >
+      <div class="card" style="width: 500px; max-height: 90vh; overflow: auto">
+        <h3 id="smName"></h3>
+        <img
+          id="smFace"
+          class="avatar"
+          onclick="this.src && showImg(this.src)"
+        />
+        <p style="font-size: 13px; opacity: 0.7">
+          📌 Ảnh dùng để xác thực, chống điểm danh hộ
+        </p>
+        <p><b>User:</b> <span id="smUser"></span></p>
+        <p><b>Lớp:</b> <span id="smClass"></span></p>
+
+        <h4>📜 Lịch sử điểm danh</h4>
+        <table id="smLogs"></table>
+
+        <button onclick="closeStudent()">Đóng</button>
+      </div>
+    </div>
+    <script></script>
+  </body>
+</html>

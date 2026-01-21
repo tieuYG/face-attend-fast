@@ -1,0 +1,17 @@
+[
+  {
+    "from": {
+      "type": "student",
+      "id": "D24480201001",
+      "name": "Nguyễn Thị Ái"
+    },
+    "to": {
+      "type": "teacher",
+      "name": "Trần Văn Bình"
+    },
+    "subject": "Toán",
+    "content": "Thầy ơi em bị lỗi điểm danh hôm nay ạ.",
+    "time": "2025-12-20T16:05:00",
+    "read": false
+  }
+]

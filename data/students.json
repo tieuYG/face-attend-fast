@@ -1,0 +1,16 @@
+[
+  {
+    "username": "12A3_01",
+    "name": "Nguyễn Thị Ái",
+    "class": "12A3",
+    "password": "123456",
+    "locked": false
+  },
+  {
+    "username": "12A3_02",
+    "name": "Võ Thị Hồng Công",
+    "class": "12A3",
+    "password": "678901",
+    "locked": false
+  }
+]
